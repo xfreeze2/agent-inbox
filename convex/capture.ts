@@ -45,7 +45,7 @@ export const process = internalMutation({
         bots.find((bot) => bot.name === TEST_BOT_NAME)?._id ??
         (await ctx.db.insert("bots", {
           name: TEST_BOT_NAME,
-          description: "Acknowledges tasks in the Bot Inbox Receiver routine.",
+          description: "Acknowledges Agent Inbox tasks through the Grok Bot receiver.",
           skills: [],
           status: "idle",
           lastSeenAt: now,

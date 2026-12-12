@@ -153,8 +153,8 @@ export default function App() {
       )}
       <aside>
         <div className="brand">
-          <img src="/bot.svg" alt="" />
-          Bot Inbox
+          <img src={`${import.meta.env.BASE_URL}bot.svg`} alt="" />
+          Agent Inbox
           <button
             className="icon menu-toggle"
             aria-label="Close menu"
@@ -180,9 +180,9 @@ export default function App() {
           })}
         </nav>
         <div className="bots-label">
-          Bots <span>{roster?.length}</span>
+          Agents <span>{roster?.length}</span>
         </div>
-        <nav className="bots" aria-label="Filter by bot">
+        <nav className="bots" aria-label="Filter by agent">
           {roster?.map((name) => {
             const count = entries?.filter(
               (item) => item.botName === name,
@@ -366,7 +366,7 @@ export default function App() {
       ) : (
         <div className="empty placeholder">
           <Inbox />
-          {entries ? "Select an item to read" : "Connecting to Bot Inbox…"}
+          {entries ? "Select an item to read" : "Connecting to Agent Inbox…"}
         </div>
       )}
       {toast && (
@@ -396,7 +396,7 @@ export default function App() {
         <blockquote>“Test Bot, acknowledge my demo message.”</blockquote>
         <p>
           Start with “Test Bot” to send a real request for acknowledgement.
-          Other bot assignments are simulated. Check Notepad for your
+          Other agent assignments are simulated. Check Notepad for your
           transcript.
         </p>
         <button

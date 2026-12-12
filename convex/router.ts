@@ -2,7 +2,7 @@ import type { Id } from "./_generated/dataModel";
 
 export const TEST_BOT_NAME = "Test Bot";
 
-// Only an explicit address may forward a capture outside Bot Inbox.
+// Only an explicit address may forward a capture outside Agent Inbox.
 export function testBotBrief(transcript: string) {
   const address =
     /^\s*(?:hey[,\s]+)?test\s*bot(?=$|[\s,.:!?—–-])[\s,.:!?—–-]*/i;

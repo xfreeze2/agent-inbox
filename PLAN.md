@@ -1,6 +1,6 @@
-# Bot Inbox — build plan (Grokathon)
+# Agent Inbox — build plan (Grokathon)
 
-Working name: **Bot Inbox**. One screen that tells you what needs you *now*, and one button that turns a spoken idea into a job on the right bot.
+**Agent Inbox**. One screen that tells you what needs you *now*, and one button that turns a spoken idea into a job on the right agent.
 
 Put this file in the repo root. Grok Build and Cursor should read it before every task.
 
@@ -145,7 +145,7 @@ Split for two or three people: one on Convex (steps 1, 2, 4), one on the app (3,
 ## 8. Demo script (90 seconds)
 
 1. Show the pain: a wall of bot chats.
-2. Open Bot Inbox: "three things need me now" — read the reasons aloud.
+2. Open Agent Inbox: "three things need me now" — read the reasons aloud.
 3. A bot posts live → a card slides into **Now**.
 4. Press the Action Button, speak an idea.
 5. "Sent to Research Bot" → the note appears → the bot's result lands back in the inbox.

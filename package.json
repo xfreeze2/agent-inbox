@@ -1,5 +1,5 @@
 {
-  "name": "bot-inbox",
+  "name": "agent-inbox",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,6 +8,7 @@
     "check": "npm run lint && tsc -p convex/tsconfig.json --noEmit && node --experimental-strip-types --test tests/*.test.mts && vite build",
     "typecheck": "tsc -b",
     "build": "npm run typecheck && vite build",
+    "build:mac": "npm run typecheck && node macos/build.mjs",
     "lint": "npm run typecheck && eslint .  --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },

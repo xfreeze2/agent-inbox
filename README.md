@@ -1,6 +1,10 @@
-# Bot Inbox
+# Agent Inbox
 
-A live priority inbox for bot updates and a voice-to-task shortcut. React, Vite, TypeScript, Convex, ElevenLabs Scribe and Grok Bot.
+A live priority inbox for agent updates and a voice-to-task shortcut. React, Vite, TypeScript, Convex, ElevenLabs Scribe and Grok Bot.
+
+## Mac app
+
+On a Mac with the Swift command line tools, run `npm ci`, set `VITE_CONVEX_URL` in `.env.local`, then run `npm run build:mac`. Unzip `dist/Agent Inbox.zip` and move `Agent Inbox.app` into your Applications folder. The app bundles the interface and connects directly to Convex, so no local server is needed.
 
 ## Demo
 
@@ -19,8 +23,8 @@ For a live check, connect the frontend below. Search for a bot, open a sample ca
 Use Node 22.12+:
 
 ```sh
-git clone -b ui/inbox-workspace https://github.com/xfreeze2/bot-inbox.git
-cd bot-inbox
+git clone -b ui/inbox-workspace https://github.com/xfreeze2/agent-inbox.git
+cd agent-inbox
 git switch -c ui/teammate
 npm ci
 ```
