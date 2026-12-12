@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import {
   ArrowLeft,
   Check,
@@ -14,7 +14,7 @@ import {
   Text,
   CircleCheck,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import type { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { isManager } from "../convex/router";
 import BotAvatar from "./BotAvatar";
@@ -26,13 +26,14 @@ import {
   type Folder,
 } from "./inboxModel";
 
-interface ReaderProps {
+export interface ReaderProps {
   entry: Entry;
   entries: Entry[];
   folder: Folder;
   select: (id: string) => void;
   changeState: (id: Id<"cards">, restore: boolean) => Promise<void>;
   notify: (message: string) => void;
+  raw?: FunctionReturnType<typeof api.inbox.readUpdate>;
 }
 
 const kinds = {
@@ -50,11 +51,8 @@ export default function Reader({
   select,
   changeState,
   notify,
+  raw,
 }: ReaderProps) {
-  const raw = useQuery(
-    api.inbox.readUpdate,
-    entry.type === "card" ? { cardId: entry.id } : "skip",
-  );
   const index = entries.indexOf(entry);
   const related = entries
     .filter((item) => item.id !== entry.id && item.botName === entry.botName)

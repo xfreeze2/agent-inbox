@@ -6,7 +6,7 @@ export type Folder = "Inbox" | "Notepad" | "Completed";
 export type Card = FunctionReturnType<
   typeof api.inbox.listOpen
 >[number]["cards"][number];
-type Note = FunctionReturnType<typeof api.notes.list>[number];
+export type Note = FunctionReturnType<typeof api.notes.list>[number];
 export type Entry =
   | (Card & { type: "card" })
   | (Note & {

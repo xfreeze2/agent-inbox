@@ -266,6 +266,23 @@ i {
   font-size: 23px;
   letter-spacing: -0.9px;
 }
+.demo-label {
+  margin-right: auto;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #3547bc;
+  background: #e9edff;
+}
+@media (max-width: 360px) {
+  .feed-title:has(.demo-label) {
+    gap: 5px;
+  }
+  .feed-title:has(.demo-label) h1 {
+    font-size: 19px;
+  }
+}
 .filter {
   position: relative;
   display: flex;

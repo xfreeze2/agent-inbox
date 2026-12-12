@@ -2,11 +2,13 @@
 
 A live priority inbox for agent updates and a voice-to-task shortcut. React, Vite, TypeScript, Convex, ElevenLabs Scribe and Grok Bot.
 
+[Try the interactive demo](https://xfreeze2.github.io/agent-inbox/) — sample data only. Search, filter by agent, mark an update Done, and reopen it from Completed. Reload to reset. The public build has no live database connection and cannot send requests.
+
 ## Mac app
 
 On a Mac with the Swift command line tools, run `npm ci`, set `VITE_CONVEX_URL` in `.env.local`, then run `npm run build:mac`. Unzip `dist/Agent Inbox.zip` and move `Agent Inbox.app` into your Applications folder. The app bundles the interface and connects directly to Convex, so no local server is needed.
 
-## Demo
+## Live walkthrough (requires a configured backend and iPhone shortcut)
 
 1. Open Inbox. Review Now, Today, This week and FYI. Mark a sample card Done.
 2. Open Notepad. Hold the iPhone Action Button and say “Plan a trip to Vietnam for five people.” Tap to stop. No agent name is needed.
@@ -20,7 +22,9 @@ The slides describe an earlier build. Voice requests now go directly to Agent Bo
 
 ## Verify the GitHub version
 
-Select `ui/inbox-workspace` on GitHub to see the three-pane UI. In a fresh checkout of that branch, run `npm ci` then `npm run check` with Node 22.12+. This checks TypeScript, lint, routing, priority rules, interface logic and the production build. It needs no tokens and sends no webhooks. These are local checks, not an automatic GitHub Actions run.
+In a fresh checkout, run `npm ci` then `npm run check` with Node 22.12+. This checks TypeScript, lint, routing, priority rules, interface logic and the production build. It needs no tokens and sends no webhooks. These are local checks.
+
+Run `npm run build:demo` to generate the standalone public demo. Publish only `dist/demo/` to GitHub Pages, never the live app in `dist/web/`.
 
 For a live check, connect the frontend below. Search for a bot, open a sample card, click **Done**, then **Completed → Reopen** to restore it. In Notepad check the voice transcript and confirm any real delivery separately in Agent Bot Manager’s chat.
 
@@ -29,7 +33,7 @@ For a live check, connect the frontend below. Search for a bot, open a sample ca
 Use Node 22.12+:
 
 ```sh
-git clone -b ui/inbox-workspace https://github.com/xfreeze2/agent-inbox.git
+git clone https://github.com/xfreeze2/agent-inbox.git
 cd agent-inbox
 git switch -c ui/teammate
 npm ci
@@ -53,4 +57,4 @@ On the `.convex.site` domain, send `x-secret` with `POST /ingest` (JSON `{ "botN
 
 Apple Shortcuts: Record Audio (Immediately / On Tap) → Get Contents of URL (`POST /capture`, headers `x-secret` and `Content-Type: audio/mp4`, File = Recorded Audio) → Show Notification (Contents of URL). Assign in Settings → Action Button.
 
-This is a single-user prototype. Browser queries and card actions have no login. Use demo data only. GitHub holds the source, not the running website. `PLAN.md` includes future features.
+The live app is a single-user prototype. Browser queries and card actions have no login. Use demo data only. GitHub Pages hosts a separate, sample-only version. `PLAN.md` includes future features.

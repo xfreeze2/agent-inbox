@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import {
   AudioLines,
   CheckCheck,
@@ -14,11 +13,10 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { MANAGER_NAME } from "../convex/router";
 import BotAvatar from "./BotAvatar";
-import Reader from "./Reader";
+import type { ReaderProps } from "./Reader";
 import {
   cardEntry,
   matches,
@@ -26,12 +24,32 @@ import {
   preview,
   priorities,
   stamp,
+  type Card,
   type Folder,
+  type Note,
 } from "./inboxModel";
 
 const folders = { Inbox, Notepad: NotebookPen, Completed: CircleCheck };
 
-export default function App() {
+interface AppProps {
+  open?: Card[];
+  done?: Card[];
+  notes?: Note[];
+  roster?: string[];
+  connection: "online" | "connecting" | "demo";
+  setCompleted: (id: Id<"cards">, completed: boolean) => Promise<void> | void;
+  Reader: ComponentType<ReaderProps>;
+}
+
+export default function App({
+  open,
+  done,
+  notes,
+  roster,
+  connection,
+  setCompleted,
+  Reader,
+}: AppProps) {
   const [folder, setFolder] = useState<Folder>("Inbox");
   const [bot, setBot] = useState("");
   const [search, setSearch] = useState("");
@@ -46,22 +64,14 @@ export default function App() {
   const searchBox = useRef<HTMLInputElement>(null);
   const help = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const { isWebSocketConnected } = useConvexConnectionState();
-  const open = useQuery(api.inbox.listOpen);
-  const done = useQuery(api.inbox.listDone);
-  const roster = useQuery(api.inbox.roster);
-  const notes = useQuery(api.notes.list);
-  const markDone = useMutation(api.inbox.markDone);
-  const reopen = useMutation(api.inbox.reopen);
+  const demo = connection === "demo";
   const current = folder === "Completed" ? done : open;
   const entries =
-    folder === "Notepad"
-      ? notes?.map(noteEntry)
-      : current?.flatMap((section) => section.cards.map(cardEntry));
+    folder === "Notepad" ? notes?.map(noteEntry) : current?.map(cardEntry);
   const counts = {
-    Inbox: open?.flatMap((section) => section.cards).length,
+    Inbox: open?.length,
     Notepad: notes?.length,
-    Completed: done?.flatMap((section) => section.cards).length,
+    Completed: done?.length,
   };
   const filtered = (entries ?? []).filter(
     (entry) =>
@@ -104,8 +114,7 @@ export default function App() {
 
   async function changeState(cardId: Id<"cards">, restore: boolean) {
     try {
-      if (restore) await reopen({ cardId });
-      else await markDone({ cardId });
+      await setCompleted(cardId, !restore);
       setSelected("");
       setToast(
         restore
@@ -195,7 +204,9 @@ export default function App() {
                 onClick={() => navigate(folder, name === bot ? "" : name)}
               >
                 <BotAvatar name={name} />
-                <span className="truncate" title={name}>{name}</span>
+                <span className="truncate" title={name}>
+                  {name}
+                </span>
                 <span className="count">{count || ""}</span>
               </button>
             );
@@ -214,8 +225,12 @@ export default function App() {
             <ChevronRight />
           </button>
           <div className="sync" role="status">
-            <i className={isWebSocketConnected ? "online" : ""} />
-            {isWebSocketConnected ? "Live sync" : "Connecting…"}
+            <i className={connection === "online" ? "online" : ""} />
+            {demo
+              ? "Sample data"
+              : connection === "online"
+                ? "Live sync"
+                : "Connecting…"}
           </div>
         </footer>
       </aside>
@@ -230,6 +245,14 @@ export default function App() {
               <Menu />
             </button>
             <h1>{folder}</h1>
+            {demo && (
+              <span
+                className="demo-label"
+                title="Sample data only. Reload to reset."
+              >
+                Demo
+              </span>
+            )}
             <label className={`filter ${filter ? "applied" : ""}`}>
               <ListFilter />
               {filter
@@ -389,16 +412,17 @@ export default function App() {
           <X />
         </button>
         <AudioLines size={32} />
-        <h2>Voice shortcut</h2>
+        <h2>{demo ? "Voice shortcut demo" : "Voice shortcut"}</h2>
         <p>
-          Hold your iPhone Action Button, speak, then tap to stop. No agent
-          name needed.
+          {demo
+            ? "This demo uses sample notes. No audio is recorded and no requests are sent."
+            : "Hold your iPhone Action Button, speak, then tap to stop. No agent name needed."}
         </p>
         <blockquote>“Plan a trip to Vietnam for five people.”</blockquote>
         <p>
-          ElevenLabs transcribes your audio. Every voice request goes directly
-          to {MANAGER_NAME} for acknowledgement. Check Notepad for your
-          transcript and delivery status.
+          {demo ? "In the live app, " : ""}ElevenLabs transcribes your audio.
+          Voice requests go directly to {MANAGER_NAME} for acknowledgement.
+          Check Notepad for the transcript and delivery status.
         </p>
         <button
           className="primary"
