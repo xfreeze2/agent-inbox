@@ -21,6 +21,9 @@ export const list = query({
           title: note.title,
           body: note.body,
           updatedAt: note.updatedAt,
+          source: task?.source ?? null,
+          transcript: task?.transcript ?? null,
+          reason: task?.routingReason ?? null,
           botName: task?.botId ? (botNames.get(task.botId) ?? null) : null,
           status: task?.status ?? null,
         };

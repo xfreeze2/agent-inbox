@@ -8,12 +8,18 @@ A live priority inbox for bot updates and a voice-to-task shortcut. React, Vite,
 2. Open Notepad. Hold the iPhone Action Button and say “Test Bot, acknowledge my demo message.” Tap to stop.
 3. Check the new note and the acknowledgement in Test Bot’s chat. Sent means accepted, not completed. The current routine acknowledges only. Other bots are simulated.
 
+## Verify the GitHub version
+
+Select `ui/inbox-workspace` on GitHub to see the three-pane UI. In a fresh checkout of that branch, run `npm ci` then `npm run check` with Node 22.12+. This checks TypeScript, lint, routing, priority rules, interface logic and the production build. It needs no tokens and sends no webhooks. These are local checks, not an automatic GitHub Actions run.
+
+For a live check, connect the frontend below. Search for a bot, open a sample card, click **Done**, then **Completed → Reopen** to restore it. In Notepad check the voice transcript and confirm any real delivery separately in Test Bot’s chat.
+
 ## Frontend teammate
 
 Use Node 22.12+:
 
 ```sh
-git clone https://github.com/xfreeze2/bot-inbox.git
+git clone -b ui/inbox-workspace https://github.com/xfreeze2/bot-inbox.git
 cd bot-inbox
 git switch -c ui/teammate
 npm ci

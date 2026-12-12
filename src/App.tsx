@@ -1,217 +1,414 @@
-import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useEffect, useRef, useState } from "react";
+import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
+import {
+  AudioLines,
+  CheckCheck,
+  ChevronDown,
+  ChevronRight,
+  CircleCheck,
+  Inbox,
+  ListFilter,
+  Menu,
+  Mic,
+  NotebookPen,
+  Search,
+  X,
+} from "lucide-react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import BotAvatar from "./BotAvatar";
+import Reader from "./Reader";
+import {
+  cardEntry,
+  matches,
+  noteEntry,
+  preview,
+  priorities,
+  stamp,
+  type Folder,
+} from "./inboxModel";
 
-type Tab = "inbox" | "notepad";
-
-const SECTION_META = [
-  {
-    bucket: "now",
-    label: "Now",
-    hint: "Needs you immediately",
-  },
-  {
-    bucket: "today",
-    label: "Today",
-    hint: "A decision or a review",
-  },
-  {
-    bucket: "week",
-    label: "This week",
-    hint: "No deadline pressure",
-  },
-  {
-    bucket: "fyi",
-    label: "FYI",
-    hint: "Finished. No action.",
-  },
-] as const;
+const folders = { Inbox, Notepad: NotebookPen, Completed: CircleCheck };
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("inbox");
-
-  return (
-    <div className="min-h-screen bg-[#f4f1ea] text-[#1c1917]">
-      <header className="sticky top-0 z-10 border-b border-[#e4dfd4] bg-[#f4f1ea]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-3">
-          <div className="text-sm font-semibold tracking-tight">Bot Inbox</div>
-          <nav className="flex rounded-full bg-[#e7e2d6] p-1 text-sm">
-            <TabButton active={tab === "inbox"} onClick={() => setTab("inbox")}>
-              Inbox
-            </TabButton>
-            <TabButton
-              active={tab === "notepad"}
-              onClick={() => setTab("notepad")}
-            >
-              Notepad
-            </TabButton>
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto max-w-2xl px-4 py-6">
-        {tab === "inbox" ? <Inbox /> : <Notepad />}
-      </main>
-    </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full px-3 py-1.5 ${
-        active ? "bg-white font-medium shadow-sm" : "text-[#57534e]"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Inbox() {
-  const sections = useQuery(api.inbox.listOpen);
-  const [fyiOpen, setFyiOpen] = useState(false);
-
-  if (sections === undefined) {
-    return <p className="text-sm text-[#78716c]">Loading inbox…</p>;
-  }
-
-  return (
-    <div className="flex flex-col gap-8">
-      {SECTION_META.map((meta) => {
-        const section = sections.find((item) => item.bucket === meta.bucket);
-        const cards = section?.cards ?? [];
-        const collapsed = meta.bucket === "fyi" && !fyiOpen;
-        return (
-          <section key={meta.bucket}>
-            <div className="mb-3 flex items-end justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold">{meta.label}</h2>
-                <p className="text-sm text-[#78716c]">{meta.hint}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm tabular-nums text-[#78716c]">
-                  {cards.length}
-                </span>
-                {meta.bucket === "fyi" && (
-                  <button
-                    type="button"
-                    onClick={() => setFyiOpen((open) => !open)}
-                    className="rounded-full border border-[#d6d0c4] px-3 py-1 text-sm"
-                  >
-                    {fyiOpen ? "Hide" : "Show"}
-                  </button>
-                )}
-              </div>
-            </div>
-            {collapsed ? null : cards.length === 0 ? (
-              <p className="text-sm text-[#78716c]">Nothing here.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {cards.map((card) => (
-                  <CardItem key={card.id} card={card} />
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function CardItem({
-  card,
-}: {
-  card: {
-    id: Id<"cards">;
-    botName: string;
-    title: string;
-    summary: string;
-    reason: string;
-  };
-}) {
-  const markDone = useMutation(api.inbox.markDone);
-
-  return (
-    <li className="rounded-2xl border border-[#e4dfd4] bg-white p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-[#78716c]">
-        {card.botName}
-      </div>
-      <h3 className="mt-1 text-base font-semibold leading-snug">{card.title}</h3>
-      <p className="mt-1 line-clamp-2 text-sm leading-5 text-[#44403c]">
-        {card.summary}
-      </p>
-      <p className="mt-2 text-sm text-[#78716c]">{card.reason}</p>
-      <div className="mt-3">
-        <button
-          type="button"
-          onClick={() => {
-            void markDone({ cardId: card.id });
-          }}
-          className="rounded-full bg-[#1c1917] px-3 py-1.5 text-sm text-white"
-        >
-          Done
-        </button>
-      </div>
-    </li>
-  );
-}
-
-function Notepad() {
+  const [folder, setFolder] = useState<Folder>("Inbox");
+  const [bot, setBot] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
+  const [closed, setClosed] = useState<string[]>(["fyi"]);
+  const [selected, setSelected] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    undo?: Id<"cards">;
+  } | null>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const { isWebSocketConnected } = useConvexConnectionState();
+  const open = useQuery(api.inbox.listOpen);
+  const done = useQuery(api.inbox.listDone);
+  const roster = useQuery(api.inbox.roster);
   const notes = useQuery(api.notes.list);
+  const markDone = useMutation(api.inbox.markDone);
+  const reopen = useMutation(api.inbox.reopen);
+  const current = folder === "Completed" ? done : open;
+  const entries =
+    folder === "Notepad"
+      ? notes?.map(noteEntry)
+      : current?.flatMap((section) => section.cards.map(cardEntry));
+  const counts = {
+    Inbox: open?.flatMap((section) => section.cards).length,
+    Notepad: notes?.length,
+    Completed: done?.flatMap((section) => section.cards).length,
+  };
+  const filtered = (entries ?? []).filter(
+    (entry) =>
+      (!bot || entry.botName === bot) &&
+      matches(entry, search) &&
+      (!filter ||
+        (entry.type === "card" ? entry.bucket : entry.source) === filter),
+  );
+  const groups =
+    folder === "Notepad"
+      ? [{ key: "notes", label: "Recent captures", items: filtered }]
+      : Object.entries(priorities)
+          .map(([key, label]) => ({
+            key,
+            label,
+            items: filtered.filter(
+              (item) => item.type === "card" && item.bucket === key,
+            ),
+          }))
+          .filter(
+            (group) => group.items.length || (!filter && !search && !bot),
+          );
+  const collapsed = (key: string) =>
+    !filter && !search && !bot && closed.includes(key);
+  const visible = groups.flatMap((group) =>
+    collapsed(group.key) ? [] : group.items,
+  );
+  const active = visible.find((item) => item.id === selected) ?? visible[0];
 
-  if (notes === undefined) {
-    return <p className="text-sm text-[#78716c]">Loading notes…</p>;
+  function navigate(next: Folder, name = "") {
+    setFolder(next);
+    setBot(name);
+    setSearch("");
+    setFilter("");
+    setSelected("");
+    setMenu(false);
+    setClosed(next === "Inbox" ? ["fyi"] : []);
+    list.current?.scrollTo(0, 0);
   }
 
-  if (notes.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-[#d6d0c4] bg-white p-6">
-        <h2 className="text-lg font-semibold">Notepad</h2>
-        <p className="mt-2 text-sm leading-6 text-[#57534e]">
-          Notes show up here after you send a job to a bot. Nothing has been sent
-          yet.
-        </p>
-      </div>
-    );
+  async function changeState(cardId: Id<"cards">, restore: boolean) {
+    try {
+      if (restore) await reopen({ cardId });
+      else await markDone({ cardId });
+      setSelected("");
+      setToast(
+        restore
+          ? { message: "Moved to Inbox" }
+          : { message: "Marked as done", undo: cardId },
+      );
+    } catch {
+      setToast({ message: "Couldn’t save. Try again." });
+    }
   }
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      if (help.current?.open) return;
+      if (event.key === "Escape") {
+        setMenu(false);
+        setSelected("");
+      }
+      if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        setMenu(false);
+        setSelected("");
+        requestAnimationFrame(() => searchBox.current?.focus());
+      }
+    }
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, []);
 
   return (
-    <ul className="flex flex-col gap-3">
-      {notes.map((note) => (
-        <li
-          key={note.id}
-          className="rounded-2xl border border-[#e4dfd4] bg-white p-4"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="text-base font-semibold leading-snug">{note.title}</h3>
-            {note.status ? (
-              <span className="shrink-0 rounded-full bg-[#e7e2d6] px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-[#57534e]">
-                {note.status}
-              </span>
-            ) : null}
+    <div
+      className={`workspace ${menu ? "menu-open" : ""} ${selected && active ? "reading" : ""}`}
+    >
+      {menu && (
+        <button
+          className="scrim"
+          aria-label="Close navigation"
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <aside>
+        <div className="brand">
+          <img src="/bot.svg" alt="" />
+          Bot Inbox
+          <button
+            className="icon menu-toggle"
+            aria-label="Close menu"
+            onClick={() => setMenu(false)}
+          >
+            <X />
+          </button>
+        </div>
+        <nav aria-label="Folders">
+          {(Object.keys(folders) as Folder[]).map((name) => {
+            const Icon = folders[name];
+            return (
+              <button
+                key={name}
+                aria-current={folder === name ? "page" : undefined}
+                onClick={() => navigate(name)}
+              >
+                <Icon />
+                {name}
+                <span className="count">{counts[name]}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="bots-label">
+          Bots <span>{roster?.length}</span>
+        </div>
+        <nav className="bots" aria-label="Filter by bot">
+          {roster?.map((name) => {
+            const count = entries?.filter(
+              (item) => item.botName === name,
+            ).length;
+            return (
+              <button
+                key={name}
+                aria-pressed={name === bot}
+                onClick={() => navigate(folder, name === bot ? "" : name)}
+              >
+                <BotAvatar name={name} />
+                <span className="truncate">{name}</span>
+                <span className="count">{count || ""}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <footer>
+          <button
+            className="voice"
+            onClick={() => {
+              setMenu(false);
+              help.current?.showModal();
+            }}
+          >
+            <AudioLines />
+            Voice shortcut
+            <ChevronRight />
+          </button>
+          <div className="sync" role="status">
+            <i className={isWebSocketConnected ? "online" : ""} />
+            {isWebSocketConnected ? "Live sync" : "Connecting…"}
           </div>
-          {note.botName ? (
-            <p className="mt-1 text-xs font-medium uppercase tracking-wide text-[#78716c]">
-              {note.botName}
-            </p>
-          ) : null}
-          <pre className="mt-2 whitespace-pre-wrap font-sans text-sm leading-6 text-[#44403c]">
-            {note.body}
-          </pre>
-        </li>
-      ))}
-    </ul>
+        </footer>
+      </aside>
+      <main className="feed">
+        <header>
+          <div className="feed-title">
+            <button
+              className="icon menu-toggle"
+              aria-label="Open menu"
+              onClick={() => setMenu(true)}
+            >
+              <Menu />
+            </button>
+            <h1>{folder}</h1>
+            <label className={`filter ${filter ? "applied" : ""}`}>
+              <ListFilter />
+              {filter
+                ? (priorities[filter as keyof typeof priorities] ?? filter)
+                : "Filter"}
+              <select
+                aria-label="Filter entries"
+                value={filter}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                  setSelected("");
+                }}
+              >
+                <option value="">
+                  All {folder === "Notepad" ? "sources" : "priorities"}
+                </option>
+                {Object.entries(
+                  folder === "Notepad"
+                    ? { voice: "Voice", text: "Text" }
+                    : priorities,
+                ).map(([key, value]) => (
+                  <option value={key} key={key}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="search">
+            <Search />
+            <input
+              ref={searchBox}
+              aria-label={`Search ${folder}`}
+              placeholder={`Search ${folder.toLowerCase()}…`}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setSelected("");
+              }}
+            />
+            {search ? (
+              <button aria-label="Clear search" onClick={() => setSearch("")}>
+                <X />
+              </button>
+            ) : (
+              <kbd>⌘ K</kbd>
+            )}
+          </div>
+          {bot && (
+            <button className="chip" onClick={() => setBot("")}>
+              {bot}
+              <X size={14} />
+            </button>
+          )}
+        </header>
+        <div className="scroll" ref={list}>
+          {!entries ? (
+            <p className="empty">Loading…</p>
+          ) : !filtered.length ? (
+            <div className="empty">
+              <CheckCheck />
+              {entries.length ? "No matches" : `Nothing in ${folder} yet`}
+              {(bot || search || filter) && (
+                <button onClick={() => navigate(folder)}>Clear filters</button>
+              )}
+            </div>
+          ) : (
+            groups.map(({ key, label, items }) => (
+              <section key={key}>
+                <button
+                  className="group"
+                  data-tone={key}
+                  disabled={!!(search || filter || bot)}
+                  aria-expanded={!collapsed(key)}
+                  onClick={() =>
+                    setClosed((prev) =>
+                      prev.includes(key)
+                        ? prev.filter((k) => k !== key)
+                        : [...prev, key],
+                    )
+                  }
+                >
+                  <i />
+                  {label}
+                  <span>{items.length}</span>
+                  {collapsed(key) ? <ChevronRight /> : <ChevronDown />}
+                </button>
+                {!collapsed(key) &&
+                  items.map((item) => (
+                    <button
+                      key={item.id}
+                      className="entry"
+                      aria-current={item === active}
+                      onClick={() => setSelected(item.id)}
+                    >
+                      <BotAvatar name={item.botName} />
+                      <span className="entry-copy">
+                        <span className="meta">
+                          <span className="truncate">{item.botName}</span>
+                          {item.type === "note" && item.source === "voice" && (
+                            <Mic />
+                          )}
+                          <time>{stamp(item.createdAt)}</time>
+                        </span>
+                        <strong>{item.title}</strong>
+                        <span className="preview truncate">
+                          {preview(item)}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+              </section>
+            ))
+          )}
+        </div>
+      </main>
+      {active ? (
+        <Reader
+          key={active.id}
+          entry={active}
+          entries={visible}
+          folder={folder}
+          select={(id) => {
+            setSelected(id);
+            if (id)
+              requestAnimationFrame(() =>
+                list.current
+                  ?.querySelector('[aria-current="true"]')
+                  ?.scrollIntoView({ block: "nearest" }),
+              );
+          }}
+          changeState={changeState}
+          notify={(message) => setToast({ message })}
+        />
+      ) : (
+        <div className="empty placeholder">
+          <Inbox />
+          {entries ? "Select an item to read" : "Connecting to Bot Inbox…"}
+        </div>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast.message}
+          {toast.undo && (
+            <button onClick={() => void changeState(toast.undo!, true)}>
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+      <dialog className="guide" ref={help}>
+        <button
+          className="icon"
+          aria-label="Close"
+          onClick={() => help.current?.close()}
+        >
+          <X />
+        </button>
+        <AudioLines size={32} />
+        <h2>Voice shortcut</h2>
+        <p>
+          Hold your iPhone Action Button, speak, then tap to stop. Your
+          recording goes to ElevenLabs for transcription.
+        </p>
+        <blockquote>“Test Bot, acknowledge my demo message.”</blockquote>
+        <p>
+          Start with “Test Bot” to send a real request for acknowledgement.
+          Other bot assignments are simulated. Check Notepad for your
+          transcript.
+        </p>
+        <button
+          className="primary"
+          onClick={() => {
+            help.current?.close();
+            navigate("Notepad");
+          }}
+        >
+          Open Notepad
+        </button>
+      </dialog>
+    </div>
   );
 }
