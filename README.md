@@ -1,0 +1,40 @@
+# Bot Inbox
+
+A live priority inbox for bot updates and a voice-to-task shortcut. React, Vite, TypeScript, Convex, ElevenLabs Scribe and Grok Bot.
+
+## Demo
+
+1. Open Inbox. Review Now, Today, This week and FYI. Mark a sample card Done.
+2. Open Notepad. Hold the iPhone Action Button and say “Test Bot, acknowledge my demo message.” Tap to stop.
+3. Check the new note and the acknowledgement in Test Bot’s chat. Sent means accepted, not completed. The current routine acknowledges only. Other bots are simulated.
+
+## Frontend teammate
+
+Use Node 22.12+:
+
+```sh
+git clone https://github.com/xfreeze2/bot-inbox.git
+cd bot-inbox
+git switch -c ui/teammate
+npm ci
+```
+
+Ask the owner for just the `VITE_CONVEX_URL` line (the `.convex.cloud` address). Put it in `.env.local` at the repo root. Run `npx vite` to use the same data without deploying backend changes. Do not reseed the shared project.
+
+Keep the Convex provider in `src/main.tsx`. Edit `src/` and `public/`. Use `useQuery(api.inbox.listOpen)`, `useMutation(api.inbox.markDone)` with `{ cardId }` and `useQuery(api.notes.list)` as in `src/App.tsx`. Run `npm run lint` and `npm run build`, then `git push -u origin ui/teammate` and open a pull request against `main`.
+
+## Independent setup
+
+Run `npm ci` and `npm run dev`, then choose a new Convex project. On an empty deployment only, run `npx convex run seed:run` in a second terminal. **This resets all five tables, including notes.**
+
+Set server variables in the Convex dashboard, never in client code:
+
+- `INGEST_SECRET`: private random shared secret for both POST routes.
+- `ELEVENLABS_API_KEY`: requires Speech to Text permission.
+- `TEST_BOT_WEBHOOK_URL` and `TEST_BOT_SENDER_KEY`: Grok Bot routine URL and bearer key. Only commands addressed to “Test Bot” forward `{ taskId, title, brief }` to the routine.
+
+On the `.convex.site` domain, send `x-secret` with `POST /ingest` (JSON `{ "botName": "Coding Bot", "kind": "blocked", "text": "Release needs approval." }`) or `POST /capture` (JSON `{ "text": "Research competitor pricing" }` or raw audio).
+
+Apple Shortcuts: Record Audio (Immediately / On Tap) → Get Contents of URL (`POST /capture`, headers `x-secret` and `Content-Type: audio/mp4`, File = Recorded Audio) → Show Notification (Contents of URL). Assign in Settings → Action Button.
+
+This is a single-user prototype. Browser queries and card actions have no login. Use demo data only. GitHub holds the source, not the running website. `PLAN.md` includes future features.
