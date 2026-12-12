@@ -88,6 +88,7 @@ export default defineSchema({
     taskId: v.optional(v.id("tasks")),
     title: v.string(),
     body: v.string(),
+    acknowledgement: v.optional(v.string()),
     updatedAt: v.number(),
   }),
 });

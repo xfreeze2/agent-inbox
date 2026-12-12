@@ -49,6 +49,7 @@ test("Notepad distinguishes an accepted webhook from a demo assignment", () => {
     status: "sent" as const,
     title: "Hello",
     body: "Hello",
+    acknowledgement: null,
     transcript: "Test Bot, hello",
     reason: "Direct address",
   };
@@ -60,4 +61,12 @@ test("Notepad distinguishes an accepted webhook from a demo assignment", () => {
     preview(noteEntry({ ...note, botName: "Email Bot" })),
     /Simulated/,
   );
+  const acknowledged = noteEntry({
+    ...note,
+    botName: "Test Bot",
+    acknowledgement: "Request received. No work started.",
+  });
+  assert.equal(preview(acknowledged), "Voice · Acknowledged");
+  assert.ok(matches(acknowledged, "no work started"));
+  assert.equal(acknowledged.summary, note.transcript);
 });

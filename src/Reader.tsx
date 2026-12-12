@@ -61,6 +61,7 @@ export default function Reader({
     .slice(0, 3);
   const text = raw?.text ?? entry.summary;
   const isNote = entry.type === "note";
+  const reply = isNote ? entry.acknowledgement : null;
   const extra = continuation(entry.title, text);
   const restore = folder === "Completed";
   const Icon = isNote ? NotebookPen : restore ? CircleCheck : Inbox;
@@ -142,7 +143,9 @@ export default function Reader({
             </div>
             {isNote ? (
               <span className="tag" data-tone={entry.status}>
-                {entry.status === "sent" && entry.botName !== "Test Bot"
+                {reply
+                  ? "Acknowledged"
+                  : entry.status === "sent" && entry.botName !== "Test Bot"
                   ? "Simulated"
                   : (entry.status ?? "Note")}
               </span>
@@ -176,7 +179,13 @@ export default function Reader({
           {isNote && entry.status === "failed" && (
             <p className="error">{entry.body.split("\n").pop()}</p>
           )}
-          {isNote && entry.status === "sent" && (
+          {reply && (
+            <section className="transcript">
+              <h3>Grok acknowledgement</h3>
+              <p className="message">{reply}</p>
+            </section>
+          )}
+          {isNote && entry.status === "sent" && !reply && (
             <p className="delivery">
               {entry.botName === "Test Bot"
                 ? "Accepted by the Test Bot webhook. Check the bot’s chat for its acknowledgement."
