@@ -1,3 +1,5 @@
+import { MANAGER_NAME } from "../convex/router";
+
 const robots: Record<string, [string, string, string, string]> = {
   "Finance Bot": [
     "#d8f7e9",
@@ -35,7 +37,7 @@ const robots: Record<string, [string, string, string, string]> = {
     "M3 7h2V5h8v2h2v6H3zM5 3h2v2H5zm6 0h2v2h-2zM1 11h2v3H1zm14 0h2v3h-2z",
     "M5 8h2v2H5zm6 0h2v2h-2z",
   ],
-  "Test Bot": [
+  [MANAGER_NAME]: [
     "#daeef5",
     "#197f9c",
     "M4 4h10v10H4zM7 2h4v2H7zM2 6h2v5H2zm12 0h2v5h-2z",
@@ -44,7 +46,7 @@ const robots: Record<string, [string, string, string, string]> = {
 };
 
 export default function BotAvatar({ name }: { name: string }) {
-  const [background, color, shape, eyes] = robots[name] ?? robots["Test Bot"];
+  const [background, color, shape, eyes] = robots[name] ?? robots[MANAGER_NAME];
   return (
     <span className="avatar" style={{ background, color }} aria-hidden="true">
       <svg viewBox="0 0 18 18" shapeRendering="crispEdges">

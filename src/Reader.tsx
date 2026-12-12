@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { isManager } from "../convex/router";
 import BotAvatar from "./BotAvatar";
 import {
   continuation,
@@ -145,7 +146,7 @@ export default function Reader({
               <span className="tag" data-tone={entry.status}>
                 {reply
                   ? "Acknowledged"
-                  : entry.status === "sent" && entry.botName !== "Test Bot"
+                  : entry.status === "sent" && !isManager(entry.botName)
                   ? "Simulated"
                   : (entry.status ?? "Note")}
               </span>
@@ -187,8 +188,8 @@ export default function Reader({
           )}
           {isNote && entry.status === "sent" && !reply && (
             <p className="delivery">
-              {entry.botName === "Test Bot"
-                ? "Accepted by the Test Bot webhook. Check the bot’s chat for its acknowledgement."
+              {isManager(entry.botName)
+                ? `Accepted by ${entry.botName}’s webhook. Check its chat for the acknowledgement.`
                 : "Demo assignment only. No external request was sent."}
             </p>
           )}

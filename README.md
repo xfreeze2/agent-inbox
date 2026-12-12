@@ -9,14 +9,20 @@ On a Mac with the Swift command line tools, run `npm ci`, set `VITE_CONVEX_URL` 
 ## Demo
 
 1. Open Inbox. Review Now, Today, This week and FYI. Mark a sample card Done.
-2. Open Notepad. Hold the iPhone Action Button and say “Test Bot, acknowledge my demo message.” Tap to stop.
-3. Check the new note and the acknowledgement in Test Bot’s chat. Sent means accepted, not completed. The current routine acknowledges only. Other bots are simulated.
+2. Open Notepad. Hold the iPhone Action Button and say “Plan a trip to Vietnam for five people.” Tap to stop. No agent name is needed.
+3. Check the new note and the acknowledgement in Agent Bot Manager’s chat. Sent means accepted, not completed. The current routine acknowledges only. Other bots are simulated.
+
+## Presentation
+
+[Slide deck (PDF)](presentation/Agent-Inbox.pdf) · [PowerPoint](presentation/Agent-Inbox.pptx) · [Presenter guide](presentation/Agent-Inbox-Presenter-Guide.pdf)
+
+The slides describe an earlier build. Voice requests now go directly to Agent Bot Manager without the “Test Bot” prefix. The repository is now public.
 
 ## Verify the GitHub version
 
 Select `ui/inbox-workspace` on GitHub to see the three-pane UI. In a fresh checkout of that branch, run `npm ci` then `npm run check` with Node 22.12+. This checks TypeScript, lint, routing, priority rules, interface logic and the production build. It needs no tokens and sends no webhooks. These are local checks, not an automatic GitHub Actions run.
 
-For a live check, connect the frontend below. Search for a bot, open a sample card, click **Done**, then **Completed → Reopen** to restore it. In Notepad check the voice transcript and confirm any real delivery separately in Test Bot’s chat.
+For a live check, connect the frontend below. Search for a bot, open a sample card, click **Done**, then **Completed → Reopen** to restore it. In Notepad check the voice transcript and confirm any real delivery separately in Agent Bot Manager’s chat.
 
 ## Frontend teammate
 
@@ -41,7 +47,7 @@ Set server variables in the Convex dashboard, never in client code:
 
 - `INGEST_SECRET`: private random shared secret for both POST routes.
 - `ELEVENLABS_API_KEY`: requires Speech to Text permission.
-- `TEST_BOT_WEBHOOK_URL` and `TEST_BOT_SENDER_KEY`: Grok Bot routine URL and bearer key. Only commands addressed to “Test Bot” forward `{ taskId, title, brief }` to the routine.
+- `TEST_BOT_WEBHOOK_URL` and `TEST_BOT_SENDER_KEY`: existing configuration for Agent Bot Manager. All new voice requests forward `{ taskId, title, brief }` to the routine after transcription. JSON text still uses local skill matching unless addressed to “Agent Bot Manager” or the legacy “Test Bot”. Earlier queued requests are not resent.
 
 On the `.convex.site` domain, send `x-secret` with `POST /ingest` (JSON `{ "botName": "Coding Bot", "kind": "blocked", "text": "Release needs approval." }`) or `POST /capture` (JSON `{ "text": "Research competitor pricing" }` or raw audio).
 

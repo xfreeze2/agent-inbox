@@ -1,13 +1,18 @@
 import type { Id } from "./_generated/dataModel";
 
-export const TEST_BOT_NAME = "Test Bot";
+export const MANAGER_NAME = "Agent Bot Manager";
 
-// Only an explicit address may forward a capture outside Agent Inbox.
-export function testBotBrief(transcript: string) {
+export function isManager(name: string) {
+  return name === MANAGER_NAME || name === "Test Bot";
+}
+
+// The phone shortcut sends voice. Plain JSON text still requires an explicit address.
+export function managerBrief(source: "voice" | "text", transcript: string) {
   const address =
-    /^\s*(?:hey[,\s]+)?test\s*bot(?=$|[\s,.:!?—–-])[\s,.:!?—–-]*/i;
+    /^\s*(?:hey[,\s]+)?(?:agent\s+bot\s+manager|test\s*bot)(?=$|[\s,.:!?—–-])[\s,.:!?—–-]*/i;
   const match = address.exec(transcript);
-  return match ? transcript.slice(match[0].length).trim() : null;
+  if (match) return transcript.slice(match[0].length).trim();
+  return source === "voice" ? transcript.trim() : null;
 }
 
 export type BotRosterEntry = {
@@ -50,8 +55,8 @@ export function routeTranscript(
   transcript: string,
   bots: BotRosterEntry[],
 ): RouteResult {
-  const scored = bots
-    .filter((bot) => bot.name !== TEST_BOT_NAME)
+  const candidates = bots.filter((bot) => !isManager(bot.name));
+  const scored = candidates
     .map((bot) => ({
       bot,
       score: scoreBot(transcript, bot.skills),
@@ -63,7 +68,7 @@ export function routeTranscript(
     return {
       kind: "ambiguous",
       reason: "No bot skills matched your request.",
-      options: bots.slice(0, 2).map((b) => b.name),
+      options: candidates.slice(0, 2).map((b) => b.name),
     };
   }
 

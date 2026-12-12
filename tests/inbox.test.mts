@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Id } from "../convex/_generated/dataModel";
-import { routeTranscript, testBotBrief } from "../convex/router.ts";
+import { managerBrief, routeTranscript } from "../convex/router.ts";
 import { triageUpdate } from "../convex/triage.ts";
 import { cardEntry, matches, noteEntry, preview } from "../src/inboxModel.ts";
 
@@ -18,9 +18,30 @@ test("triage sorts by urgency, including a blocked request for review", () => {
   assert.equal(triageUpdate("done", "Shipped").bucket, "fyi");
 });
 
-test("the real receiver only gets explicitly addressed requests", () => {
-  assert.equal(testBotBrief("Test Bot, check this."), "check this.");
-  assert.equal(testBotBrief("Research the Test Bot demo"), null);
+test("all voice requests go to the manager even with no skill, a match or a tie", () => {
+  for (const request of [
+    "Hey, plan a trip to Vietnam for five people.",
+    "Research AI news",
+    "Research a tweet",
+    "Ask Test Bot about this.",
+  ]) {
+    assert.equal(managerBrief("voice", request), request);
+  }
+});
+
+test("the manager name and legacy address are optional for voice", () => {
+  assert.equal(managerBrief("voice", "Hey, Agent Bot Manager, plan a trip."), "plan a trip.");
+  assert.equal(managerBrief("voice", "Test bot, plan a trip."), "plan a trip.");
+  assert.equal(managerBrief("voice", "Agent Bot Manager!"), "");
+  assert.equal(managerBrief("voice", "   "), "");
+});
+
+test("plain text still requires an explicit address for real delivery", () => {
+  assert.equal(managerBrief("text", "Test Bot, check this."), "check this.");
+  assert.equal(managerBrief("text", "Agent Bot Manager: check this."), "check this.");
+  assert.equal(managerBrief("text", "Research the Test Bot demo"), null);
+  assert.equal(managerBrief("text", "Agent Bot Managers meeting"), null);
+  assert.equal(managerBrief("text", "Plan a trip to Vietnam."), null);
   assert.equal(routeTranscript("demo", roster).kind, "ambiguous");
   assert.equal(routeTranscript("research a tweet", roster).kind, "ambiguous");
   const result = routeTranscript("Research AI news", roster);
@@ -56,6 +77,10 @@ test("Notepad distinguishes an accepted webhook from a demo assignment", () => {
   assert.match(
     preview(noteEntry({ ...note, botName: "Test Bot" })),
     /Sent to Test Bot/,
+  );
+  assert.equal(
+    preview(noteEntry({ ...note, botName: "Agent Bot Manager" })),
+    "Voice · Sent to Agent Bot Manager",
   );
   assert.match(
     preview(noteEntry({ ...note, botName: "Email Bot" })),

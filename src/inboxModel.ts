@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../convex/_generated/api";
+import { isManager } from "../convex/router.ts";
 
 export type Folder = "Inbox" | "Notepad" | "Completed";
 export type Card = FunctionReturnType<
@@ -57,7 +58,7 @@ export function preview(entry: Entry) {
   const source = entry.source === "voice" ? "Voice" : "Text";
   if (entry.acknowledgement) return `${source} · Acknowledged`;
   if (entry.status === "sent") {
-    return `${source} · ${entry.botName === "Test Bot" ? "Sent to Test Bot" : "Simulated assignment"}`;
+    return `${source} · ${isManager(entry.botName) ? `Sent to ${entry.botName}` : "Simulated assignment"}`;
   }
   return `${source} · ${entry.status ?? "Note"}`;
 }

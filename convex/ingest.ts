@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
-import { TEST_BOT_NAME } from "./router";
+import { isManager, MANAGER_NAME } from "./router";
 import { cardBucket, updateKind } from "./schema";
 import { triageUpdate } from "./triage";
 
@@ -16,7 +16,7 @@ export const acknowledge = internalMutation({
     }
     const bot = await ctx.db.get("bots", task.botId);
     const note = await ctx.db.get("notes", task.noteId);
-    if (bot?.name !== TEST_BOT_NAME || note?.taskId !== taskId) {
+    if (!bot || !isManager(bot.name) || note?.taskId !== taskId) {
       throw new Error("Task does not match the receiver and note");
     }
     if (note.acknowledgement === reply) return false;
@@ -54,7 +54,8 @@ export const acknowledge = internalMutation({
 export const save = internalMutation({
   args: { botName: v.string(), kind: updateKind, text: v.string() },
   returns: cardBucket,
-  handler: async (ctx, { botName, kind, text }) => {
+  handler: async (ctx, { botName: sender, kind, text }) => {
+    const botName = isManager(sender) ? MANAGER_NAME : sender;
     const receivedAt = Date.now();
     const bot = await ctx.db
       .query("bots")

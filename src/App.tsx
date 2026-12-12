@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { MANAGER_NAME } from "../convex/router";
 import BotAvatar from "./BotAvatar";
 import Reader from "./Reader";
 import {
@@ -194,7 +195,7 @@ export default function App() {
                 onClick={() => navigate(folder, name === bot ? "" : name)}
               >
                 <BotAvatar name={name} />
-                <span className="truncate">{name}</span>
+                <span className="truncate" title={name}>{name}</span>
                 <span className="count">{count || ""}</span>
               </button>
             );
@@ -390,14 +391,14 @@ export default function App() {
         <AudioLines size={32} />
         <h2>Voice shortcut</h2>
         <p>
-          Hold your iPhone Action Button, speak, then tap to stop. Your
-          recording goes to ElevenLabs for transcription.
+          Hold your iPhone Action Button, speak, then tap to stop. No agent
+          name needed.
         </p>
-        <blockquote>“Test Bot, acknowledge my demo message.”</blockquote>
+        <blockquote>“Plan a trip to Vietnam for five people.”</blockquote>
         <p>
-          Start with “Test Bot” to send a real request for acknowledgement.
-          Other agent assignments are simulated. Check Notepad for your
-          transcript.
+          ElevenLabs transcribes your audio. Every voice request goes directly
+          to {MANAGER_NAME} for acknowledgement. Check Notepad for your
+          transcript and delivery status.
         </p>
         <button
           className="primary"
