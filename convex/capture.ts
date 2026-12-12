@@ -1,9 +1,9 @@
 import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, type MutationCtx } from "./_generated/server";
 import {
+  MANAGER_NAME,
+  managerBrief,
   routeTranscript,
-  TEST_BOT_NAME,
-  testBotBrief,
   titleFromTranscript,
 } from "./router";
 import { triageUpdate } from "./triage";
@@ -23,6 +23,33 @@ function noteBody(
   ].join("\n");
 }
 
+async function ensureManager(ctx: MutationCtx) {
+  const byName = (name: string) =>
+    ctx.db.query("bots").withIndex("by_name", (q) => q.eq("name", name)).unique();
+  const manager = await byName(MANAGER_NAME);
+  if (manager) return manager._id;
+
+  // Rename in place so earlier tasks, notes and acknowledgements stay linked.
+  const legacy = await byName("Test Bot");
+  if (legacy) {
+    await ctx.db.patch("bots", legacy._id, { name: MANAGER_NAME });
+    return legacy._id;
+  }
+  return ctx.db.insert("bots", {
+    name: MANAGER_NAME,
+    description: "Receives voice requests through the Grok Bot routine.",
+    skills: [],
+    status: "idle",
+    lastSeenAt: Date.now(),
+  });
+}
+
+export const initializeManager = internalMutation({
+  args: {},
+  returns: v.id("bots"),
+  handler: ensureManager,
+});
+
 export const process = internalMutation({
   args: {
     source: taskSource,
@@ -30,35 +57,25 @@ export const process = internalMutation({
   },
   handler: async (ctx, { source, transcript }) => {
     const now = Date.now();
-    const brief = testBotBrief(transcript);
+    const brief = managerBrief(source, transcript);
     if (brief === "") {
       return {
         kind: "empty" as const,
-        message: "Say a task after “Test Bot”.",
+        message: "Please say what you want Agent Bot Manager to do.",
       };
     }
     const title = titleFromTranscript(brief ?? transcript);
-    const bots = await ctx.db.query("bots").collect();
-    let route;
-    if (brief !== null) {
-      const botId =
-        bots.find((bot) => bot.name === TEST_BOT_NAME)?._id ??
-        (await ctx.db.insert("bots", {
-          name: TEST_BOT_NAME,
-          description: "Acknowledges tasks in the Bot Inbox Receiver routine.",
-          skills: [],
-          status: "idle",
-          lastSeenAt: now,
-        }));
-      route = {
-        kind: "routed" as const,
-        botId,
-        botName: TEST_BOT_NAME,
-        reason: "You addressed Test Bot directly. It only acknowledges tasks.",
-      };
-    } else {
-      route = routeTranscript(transcript, bots);
-    }
+    const bots = brief === null ? await ctx.db.query("bots").collect() : [];
+    const route = brief === null
+      ? routeTranscript(transcript, bots)
+      : {
+          kind: "routed" as const,
+          botId: await ensureManager(ctx),
+          botName: MANAGER_NAME,
+          reason: source === "voice"
+            ? `All voice requests go directly to ${MANAGER_NAME}.`
+            : `You addressed ${MANAGER_NAME} directly.`,
+        };
 
     if (route.kind === "routed") {
       const status = brief === null ? "sent" : "queued";
@@ -159,7 +176,7 @@ export const finishDelivery = internalMutation({
     const status = error === null ? "sent" : "failed";
     const body = noteBody(
       task.transcript,
-      TEST_BOT_NAME,
+      MANAGER_NAME,
       task.routingReason,
       status,
     );

@@ -20,7 +20,11 @@ export const list = query({
           id: note._id,
           title: note.title,
           body: note.body,
+          acknowledgement: note.acknowledgement ?? null,
           updatedAt: note.updatedAt,
+          source: task?.source ?? null,
+          transcript: task?.transcript ?? null,
+          reason: task?.routingReason ?? null,
           botName: task?.botId ? (botNames.get(task.botId) ?? null) : null,
           status: task?.status ?? null,
         };

@@ -3,6 +3,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { env, internalAction } from "./_generated/server";
+import { MANAGER_NAME } from "./router";
 import { taskSource } from "./schema";
 
 export const submit = internalAction({
@@ -22,9 +23,9 @@ export const submit = internalAction({
     const receiver = env.TEST_BOT_WEBHOOK_URL?.trim();
     let error: string | null = null;
     if (!key) {
-      error = "Test Bot has no sender key configured.";
+      error = `${MANAGER_NAME} has no sender key configured.`;
     } else if (!receiver || !/^https:\/\/api2\.cursor\.sh\/automations\/webhook\/[a-f0-9-]+$/i.test(receiver)) {
-      error = "Check the Test Bot webhook URL in Convex.";
+      error = `Check the ${MANAGER_NAME} webhook URL in Convex.`;
     } else {
       // Do not retry: a timeout could still mean the routine started.
       try {
@@ -39,15 +40,15 @@ export const submit = internalAction({
           body: JSON.stringify({ taskId, title, brief }),
         });
         if (!response.ok) {
-          error = `Test Bot rejected the request (HTTP ${response.status}).`;
+          error = `${MANAGER_NAME} rejected the request (HTTP ${response.status}).`;
         }
       } catch {
-        error = "Delivery unconfirmed. Check Test Bot’s chat before retrying.";
+        error = `Delivery unconfirmed. Check ${MANAGER_NAME}’s chat before retrying.`;
       }
     }
 
     await ctx.runMutation(internal.capture.finishDelivery, { taskId, error });
     if (error) return { status: key ? 502 : 503, message: error };
-    return { status: 200, message: `Sent to Test Bot: ${title}` };
+    return { status: 200, message: `Sent to ${MANAGER_NAME}: ${title}` };
   },
 });
